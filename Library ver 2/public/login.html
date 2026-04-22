@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Вход в библиотеку</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .login-container {
+      max-width: 400px;
+      margin: 100px auto;
+      padding: 30px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    .login-container h2 { margin-bottom: 20px; text-align: center; }
+    .form-group { margin-bottom: 15px; }
+    .form-group input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+    }
+    .btn {
+      width: 100%;
+      padding: 12px;
+      background: #3498db;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .btn-secondary { background: #95a5a6; }
+    .error { color: #e74c3c; text-align: center; margin-top: 10px; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+    .tab-btn { flex: 1; padding: 10px; border: none; background: #ecf0f1; cursor: pointer; }
+    .tab-btn.active { background: #3498db; color: white; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="login">Вход</button>
+      <button class="tab-btn" data-tab="register">Регистрация</button>
+    </div>
+    <div id="login-form">
+      <div class="form-group">
+        <input type="text" id="login-username" placeholder="Логин">
+      </div>
+      <div class="form-group">
+        <input type="password" id="login-password" placeholder="Пароль">
+      </div>
+      <button class="btn" id="login-btn">Войти</button>
+    </div>
+    <div id="register-form" class="hidden">
+      <div class="form-group">
+        <input type="text" id="reg-username" placeholder="Логин">
+      </div>
+      <div class="form-group">
+        <input type="password" id="reg-password" placeholder="Пароль">
+      </div>
+      <button class="btn" id="register-btn">Зарегистрироваться</button>
+    </div>
+    <div id="error-msg" class="error"></div>
+  </div>
+  <script>
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const loginForm = document.getElementById('login-form');
+    const regForm = document.getElementById('register-form');
+    const errorMsg = document.getElementById('error-msg');
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (btn.dataset.tab === 'login') {
+          loginForm.classList.remove('hidden');
+          regForm.classList.add('hidden');
+        } else {
+          regForm.classList.remove('hidden');
+          loginForm.classList.add('hidden');
+        }
+        errorMsg.textContent = '';
+      });
+    });
+
+    document.getElementById('login-btn').addEventListener('click', async () => {
+      const username = document.getElementById('login-username').value.trim();
+      const password = document.getElementById('login-password').value;
+      if (!username || !password) {
+        errorMsg.textContent = 'Заполните все поля';
+        return;
+      }
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({username, password})
+        });
+        if (!res.ok) {
+          const err = await res.text();
+          throw new Error(err);
+        }
+        const data = await res.json();
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('userId', username);
+        localStorage.setItem('userData', JSON.stringify(data.user));
+        localStorage.setItem('books', JSON.stringify(data.books));
+        window.location.href = 'index.html';
+      } catch (e) {
+        errorMsg.textContent = e.message;
+      }
+    });
+
+    document.getElementById('register-btn').addEventListener('click', async () => {
+      const username = document.getElementById('reg-username').value.trim();
+      const password = document.getElementById('reg-password').value;
+      if (!username || !password) {
+        errorMsg.textContent = 'Заполните все поля';
+        return;
+      }
+      try {
+        const res = await fetch('/api/register', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({username, password})
+        });
+        if (!res.ok) {
+          const err = await res.text();
+          throw new Error(err);
+        }
+        alert('Регистрация успешна! Теперь войдите.');
+        document.querySelector('[data-tab="login"]').click();
+        document.getElementById('login-username').value = username;
+        document.getElementById('login-password').value = password;
+      } catch (e) {
+        errorMsg.textContent = e.message;
+      }
+    });
+  </script>
+</body>
+</html>
